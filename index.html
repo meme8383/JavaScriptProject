@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>JS Skill Evidence: SPA + TF.js Training + Accuracy Plot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Chart.js and TensorFlow.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; background: #0b1220; color: #e6e8ef; }
+    header { display: flex; gap: 1rem; padding: 0.75rem 1rem; background: #0d1b2a; border-bottom: 1px solid #1e293b; position: sticky; top: 0; }
+    a { color: #93c5fd; text-decoration: none; }
+    a.active { color: #34d399; font-weight: 600; }
+    main { max-width: 960px; margin: 1.25rem auto; padding: 0 1rem 2rem; }
+    section { display: none; }
+    section.active { display: block; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 1rem; box-shadow: 0 8px 30px rgba(0,0,0,0.25); }
+    .row { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    @media (min-width: 900px) { .row { grid-template-columns: 1.1fr 1fr; } }
+    button { background: #2563eb; color: white; border: none; border-radius: 10px; padding: 0.6rem 1rem; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    pre { overflow: auto; background: #0b1020; border: 1px solid #1f2a44; border-radius: 10px; padding: 0.75rem; }
+    code { color: #d1fae5; }
+    .pill { display: inline-block; padding: 0.15rem 0.5rem; border: 1px solid #334155; border-radius: 999px; margin-right: 0.35rem; font-size: 0.8rem; color: #a5b4fc; }
+    .small { opacity: 0.8; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="#/" id="nav-home">Home</a>
+    <a href="#/train" id="nav-train">Train Model</a>
+    <a href="#/about" id="nav-about">About</a>
+  </header>
+  <main>
+    <!-- HOME -->
+    <section id="route-home" class="active">
+      <div class="card">
+        <h1>JavaScript Skill Evidence</h1>
+        <p>This single-page app demonstrates:</p>
+        <ul>
+          <li><span class="pill">Routing</span> Client-side navigation across sub-pages.</li>
+          <li><span class="pill">TensorFlow.js</span> Model definition + live training.</li>
+          <li><span class="pill">Chart.js</span> Training/validation <em>accuracy</em> plot.</li>
+        </ul>
+        <p class="small">Use the “Train Model” tab to run training and capture a screenshot showing the model code + accuracy plot.</p>
+      </div>
+    </section>
+
+    <!-- TRAIN -->
+    <section id="route-train">
+      <div class="row">
+        <div class="card">
+          <h2>Model Architecture (JavaScript)</h2>
+<pre><code id="archCode"></code></pre>
+          <button id="btn-train">Start Training</button>
+          <span id="status" class="small" style="margin-left:0.75rem;"></span>
+        </div>
+        <div class="card">
+          <h2>Accuracy Plot</h2>
+          <canvas id="accChart" height="260"></canvas>
+          <p class="small">Shows <strong>accuracy</strong> and <strong>val_accuracy</strong> over epochs.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="route-about">
+      <div class="card">
+        <h2>About</h2>
+        <p>
+          This project is intentionally simple but “evidence-worthy.” You can submit:
+        </p>
+        <ol>
+          <li>Screenshot of the <em>model code</em> (left) + the <em>accuracy plot</em> (right).</li>
+          <li>Short screen recording of navigating tabs (Home → Train Model → About).</li>
+        </ol>
+        <p class="small">That goes beyond setup and demonstrates practical JavaScript skills.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ------- Minimal client-side router -------
+    const routes = {
+      '/': document.getElementById('route-home'),
+      '/train': document.getElementById('route-train'),
+      '/about': document.getElementById('route-about')
+    };
+    const nav = {
+      '/': document.getElementById('nav-home'),
+      '/train': document.getElementById('nav-train'),
+      '/about': document.getElementById('nav-about')
+    };
+    function render() {
+      const path = location.hash.replace('#', '') || '/';
+      Object.values(routes).forEach(s => s.classList.remove('active'));
+      Object.values(nav).forEach(a => a.classList.remove('active'));
+      (routes[path] || routes['/']).classList.add('active');
+      (nav[path] || nav['/']).classList.add('active');
+    }
+    window.addEventListener('hashchange', render);
+    window.addEventListener('load', render);
+
+    // ------- Show the model "architecture code" as text for screenshotability -------
+    const modelCode = `
+const model = tf.sequential({
+  layers: [
+    tf.layers.dense({ units: 8, activation: 'relu', inputShape: [2] }),
+    tf.layers.dense({ units: 8, activation: 'relu' }),
+    tf.layers.dense({ units: 1, activation: 'sigmoid' }) // binary classifier
+  ]
+});
+model.compile({
+  optimizer: tf.train.adam(0.01),
+  loss: 'binaryCrossentropy',
+  metrics: ['accuracy']
+});
+`.trim();
+    document.getElementById('archCode').textContent = modelCode;
+
+    // ------- Chart.js setup (accuracy + val_accuracy) -------
+    const ctx = document.getElementById('accChart');
+    const accChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'accuracy', data: [], tension: 0.15 },
+          { label: 'val_accuracy', data: [], tension: 0.15 }
+        ]
+      },
+      options: {
+        responsive: true,
+        animation: false,
+        scales: {
+          y: { beginAtZero: true, max: 1.0 }
+        },
+        plugins: {
+          legend: { labels: { color: '#e6e8ef' } }
+        }
+      }
+    });
+
+    // ------- Synthetic dataset for binary classification -------
+    function makeDataset(n = 1000, seed = 42) {
+      // Simple linear boundary: label = 1 if x1 + 0.5*x2 > 0 (with small noise)
+      const rng = mulberry32(seed);
+      const xs = [];
+      const ys = [];
+      for (let i = 0; i < n; i++) {
+        const x1 = rng() * 2 - 1;
+        const x2 = rng() * 2 - 1;
+        const noise = (rng() - 0.5) * 0.2;
+        const score = x1 + 0.5 * x2 + noise;
+        const label = score > 0 ? 1 : 0;
+        xs.push([x1, x2]);
+        ys.push(label);
+      }
+      return { xs: tf.tensor2d(xs), ys: tf.tensor1d(ys) };
+    }
+
+    // Deterministic RNG for reproducibility
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    // ------- Build model (matches the code shown above) -------
+    function buildModel() {
+      const model = tf.sequential({
+        layers: [
+          tf.layers.dense({ units: 8, activation: 'relu', inputShape: [2] }),
+          tf.layers.dense({ units: 8, activation: 'relu' }),
+          tf.layers.dense({ units: 1, activation: 'sigmoid' })
+        ]
+      });
+      model.compile({
+        optimizer: tf.train.adam(0.01),
+        loss: 'binaryCrossentropy',
+        metrics: ['accuracy']
+      });
+      return model;
+    }
+
+    // ------- Training logic with live chart updates -------
+    const statusEl = document.getElementById('status');
+    const trainBtn = document.getElementById('btn-train');
+
+    trainBtn.addEventListener('click', async () => {
+      trainBtn.disabled = true;
+      statusEl.textContent = 'Preparing data...';
+
+      // Create dataset, split 80/20
+      const { xs, ys } = makeDataset(1200, 7);
+      const split = Math.floor(xs.shape[0] * 0.8);
+      const xTrain = xs.slice([0, 0], [split, 2]);
+      const yTrain = ys.slice([0], [split]);
+      const xVal = xs.slice([split, 0], [xs.shape[0]-split, 2]);
+      const yVal = ys.slice([split], [ys.shape[0]-split]);
+
+      const model = buildModel();
+
+      // Reset chart
+      accChart.data.labels = [];
+      accChart.data.datasets[0].data = [];
+      accChart.data.datasets[1].data = [];
+      accChart.update();
+
+      statusEl.textContent = 'Training...';
+      const epochs = 20;
+      await model.fit(xTrain, yTrain, {
+        epochs,
+        batchSize: 32,
+        validationData: [xVal, yVal],
+        callbacks: {
+          onEpochEnd: async (epoch, logs) => {
+            accChart.data.labels.push(String(epoch + 1));
+            accChart.data.datasets[0].data.push(logs.acc ?? logs.accuracy ?? 0);
+            accChart.data.datasets[1].data.push(logs.val_acc ?? logs.val_accuracy ?? 0);
+            accChart.update();
+            statusEl.textContent = `Epoch ${epoch + 1}/${epochs} — acc ${(logs.accuracy ?? 0).toFixed(3)} | val_acc ${(logs.val_accuracy ?? 0).toFixed(3)}`;
+            await tf.nextFrame(); // keep UI responsive
+          },
+          onTrainEnd: async () => {
+            const evalRes = model.evaluate(xVal, yVal, { batchSize: 64, verbose: 0 });
+            const valLoss = (await evalRes[0].data())[0].toFixed(4);
+            const valAcc  = (await evalRes[1].data())[0].toFixed(4);
+            statusEl.textContent = `Done. Final val_loss ${valLoss} | val_acc ${valAcc}.`;
+            // Clean up tensors we created
+            xs.dispose(); ys.dispose(); xTrain.dispose(); yTrain.dispose(); xVal.dispose(); yVal.dispose(); model.dispose();
+          }
+        }
+      });
+
+      trainBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>

@@ -31,6 +31,8 @@
   <header>
     <a href="#/" id="nav-home">Home</a>
     <a href="#/train" id="nav-train">Train Model</a>
+    <a href="#/projects" id="nav-projects">Projects</a>
+    <a href="#/weather" id="nav-weather">Weather</a>
     <a href="#/about" id="nav-about">About</a>
   </header>
   <main>
@@ -70,13 +72,46 @@
       <div class="card">
         <h2>About</h2>
         <p>
-          This project is intentionally simple but “evidence-worthy.” You can submit:
+          This project is intentionally simple but "evidence-worthy." You can submit:
         </p>
         <ol>
           <li>Screenshot of the <em>model code</em> (left) + the <em>accuracy plot</em> (right).</li>
           <li>Short screen recording of navigating tabs (Home → Train Model → About).</li>
         </ol>
         <p class="small">That goes beyond setup and demonstrates practical JavaScript skills.</p>
+      </div>
+    </section>
+
+    <!-- PROJECTS (Backend API) -->
+    <section id="route-projects">
+      <div class="card">
+        <h2>Projects from Backend API</h2>
+        <p class="small">Data fetched from <code>/api/projects</code> endpoint</p>
+        <div id="projects-container">
+          <button id="btn-load-projects">Load Projects</button>
+          <div id="projects-list"></div>
+        </div>
+        <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid #1f2937;">
+        <h3>Developer Stats</h3>
+        <p class="small">Data fetched from <code>/api/stats</code> endpoint</p>
+        <div id="stats-container">
+          <button id="btn-load-stats">Load Stats</button>
+          <div id="stats-display"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WEATHER (External API) -->
+    <section id="route-weather">
+      <div class="card">
+        <h2>Weather Dashboard</h2>
+        <p class="small">Data from external weather API (wttr.in)</p>
+        <div style="margin: 1rem 0;">
+          <input type="text" id="city-input" placeholder="Enter city name" 
+                 style="padding: 0.6rem; border-radius: 8px; border: 1px solid #1f2937; background: #0b1020; color: #e6e8ef; margin-right: 0.5rem; width: 200px;">
+          <button id="btn-load-weather">Get Weather</button>
+        </div>
+        <div id="weather-container"></div>
       </div>
     </section>
   </main>
@@ -86,11 +121,15 @@
     const routes = {
       '/': document.getElementById('route-home'),
       '/train': document.getElementById('route-train'),
+      '/projects': document.getElementById('route-projects'),
+      '/weather': document.getElementById('route-weather'),
       '/about': document.getElementById('route-about')
     };
     const nav = {
       '/': document.getElementById('nav-home'),
       '/train': document.getElementById('nav-train'),
+      '/projects': document.getElementById('nav-projects'),
+      '/weather': document.getElementById('nav-weather'),
       '/about': document.getElementById('nav-about')
     };
     function render() {
@@ -239,6 +278,151 @@ model.compile({
       });
 
       trainBtn.disabled = false;
+    });
+
+    // ------- Backend API Integration -------
+    // Load Projects from Backend
+    const btnLoadProjects = document.getElementById('btn-load-projects');
+    const projectsList = document.getElementById('projects-list');
+
+    btnLoadProjects.addEventListener('click', async () => {
+      btnLoadProjects.disabled = true;
+      btnLoadProjects.textContent = 'Loading...';
+      projectsList.innerHTML = '';
+
+      try {
+        const response = await fetch('/api/projects');
+        const result = await response.json();
+
+        if (result.success) {
+          projectsList.innerHTML = `
+            <p class="small" style="margin-top: 1rem; color: #34d399;">✓ Loaded ${result.count} projects</p>
+            ${result.data.map(project => `
+              <div style="background: #0b1020; border: 1px solid #1f2937; border-radius: 10px; padding: 1rem; margin-top: 1rem;">
+                <h3 style="margin: 0 0 0.5rem 0; color: #93c5fd;">${project.name}</h3>
+                <p style="margin: 0.5rem 0; font-size: 0.9rem;">${project.description}</p>
+                <div style="margin-top: 0.75rem;">
+                  ${project.technologies.map(tech => `<span class="pill">${tech}</span>`).join('')}
+                  <span class="pill" style="background: ${project.status === 'completed' ? '#065f46' : '#7c2d12'}; border-color: ${project.status === 'completed' ? '#34d399' : '#fb923c'};">${project.status}</span>
+                </div>
+              </div>
+            `).join('')}
+          `;
+        }
+      } catch (error) {
+        projectsList.innerHTML = `<p style="color: #ef4444; margin-top: 1rem;">Error: ${error.message}</p>`;
+      }
+
+      btnLoadProjects.textContent = 'Reload Projects';
+      btnLoadProjects.disabled = false;
+    });
+
+    // Load Stats from Backend
+    const btnLoadStats = document.getElementById('btn-load-stats');
+    const statsDisplay = document.getElementById('stats-display');
+
+    btnLoadStats.addEventListener('click', async () => {
+      btnLoadStats.disabled = true;
+      btnLoadStats.textContent = 'Loading...';
+      statsDisplay.innerHTML = '';
+
+      try {
+        const response = await fetch('/api/stats');
+        const result = await response.json();
+
+        if (result.success) {
+          const stats = result.data;
+          statsDisplay.innerHTML = `
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem;">
+              <div style="background: #0b1020; border: 1px solid #1f2937; border-radius: 10px; padding: 1rem; text-align: center;">
+                <div style="font-size: 2rem; font-weight: bold; color: #34d399;">${stats.totalProjects}</div>
+                <div style="font-size: 0.85rem; opacity: 0.8;">Total Projects</div>
+              </div>
+              <div style="background: #0b1020; border: 1px solid #1f2937; border-radius: 10px; padding: 1rem; text-align: center;">
+                <div style="font-size: 2rem; font-weight: bold; color: #93c5fd;">${stats.technologiesUsed}</div>
+                <div style="font-size: 0.85rem; opacity: 0.8;">Technologies</div>
+              </div>
+              <div style="background: #0b1020; border: 1px solid #1f2937; border-radius: 10px; padding: 1rem; text-align: center;">
+                <div style="font-size: 2rem; font-weight: bold; color: #a5b4fc;">${stats.linesOfCode}</div>
+                <div style="font-size: 0.85rem; opacity: 0.8;">Lines of Code</div>
+              </div>
+            </div>
+            <p class="small" style="margin-top: 1rem; opacity: 0.6;">Last updated: ${new Date(stats.lastUpdated).toLocaleString()}</p>
+          `;
+        }
+      } catch (error) {
+        statsDisplay.innerHTML = `<p style="color: #ef4444; margin-top: 1rem;">Error: ${error.message}</p>`;
+      }
+
+      btnLoadStats.textContent = 'Reload Stats';
+      btnLoadStats.disabled = false;
+    });
+
+    // ------- External Weather API Integration -------
+    const btnLoadWeather = document.getElementById('btn-load-weather');
+    const cityInput = document.getElementById('city-input');
+    const weatherContainer = document.getElementById('weather-container');
+
+    async function loadWeather() {
+      const city = cityInput.value.trim() || 'London';
+      btnLoadWeather.disabled = true;
+      btnLoadWeather.textContent = 'Loading...';
+      weatherContainer.innerHTML = '<p class="small">Fetching weather data...</p>';
+
+      try {
+        const response = await fetch(`/api/weather?city=${encodeURIComponent(city)}`);
+        const result = await response.json();
+
+        if (result.success) {
+          const weather = result.data;
+          weatherContainer.innerHTML = `
+            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #0c4a6e 100%); border-radius: 14px; padding: 1.5rem; margin-top: 1rem;">
+              <h3 style="margin: 0 0 1rem 0; font-size: 1.5rem;">${weather.location}</h3>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem;">
+                <div>
+                  <div style="font-size: 2.5rem; font-weight: bold; color: #fbbf24;">${weather.temperature}</div>
+                  <div style="opacity: 0.9; font-size: 0.9rem;">${weather.condition}</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.85rem; opacity: 0.7;">Feels Like</div>
+                  <div style="font-size: 1.25rem; font-weight: 600;">${weather.feelsLike}</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.85rem; opacity: 0.7;">Humidity</div>
+                  <div style="font-size: 1.25rem; font-weight: 600;">${weather.humidity}</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.85rem; opacity: 0.7;">Wind Speed</div>
+                  <div style="font-size: 1.25rem; font-weight: 600;">${weather.windSpeed}</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.85rem; opacity: 0.7;">Visibility</div>
+                  <div style="font-size: 1.25rem; font-weight: 600;">${weather.visibility}</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.85rem; opacity: 0.7;">Pressure</div>
+                  <div style="font-size: 1.25rem; font-weight: 600;">${weather.pressure}</div>
+                </div>
+              </div>
+              <p class="small" style="margin-top: 1rem; opacity: 0.6;">Updated: ${weather.localTime}</p>
+            </div>
+          `;
+        } else {
+          weatherContainer.innerHTML = `<p style="color: #ef4444; margin-top: 1rem;">Error: ${result.error}</p>`;
+        }
+      } catch (error) {
+        weatherContainer.innerHTML = `<p style="color: #ef4444; margin-top: 1rem;">Error: ${error.message}</p>`;
+      }
+
+      btnLoadWeather.textContent = 'Get Weather';
+      btnLoadWeather.disabled = false;
+    }
+
+    btnLoadWeather.addEventListener('click', loadWeather);
+    cityInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        loadWeather();
+      }
     });
   </script>
 </body>
